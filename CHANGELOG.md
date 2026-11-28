@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-28: Adventure List new look (adv-v5)
+- Same palette as Trip HQ (sand and lagoon teal, night lagoon in dark), the same country colours on the country and place headers, soft cards, and outline icons in the bottom bar with a tinted pill for the current tab. Priority shows as a dot instead of a coloured edge.
+
 ## 2026-11-26 (later): new look (Trip HQ triphq-v9)
 - Warmer colours: sand background, lagoon-teal buttons, and one colour per country (saffron Thailand, jade Vietnam, ocean Philippines) on dates, headings and the Next up card. Bricolage headings to match the bucket list. Works in light and dark.
 - Quick spend: Just me / Split ÷2 / Split ÷3.
