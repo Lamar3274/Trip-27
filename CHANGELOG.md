@@ -69,3 +69,4 @@ Not yet done: real iPhone test; Home-screen backup reminder; Adventure List phot
 - Adding, editing or importing a hotel booking links it to the matching planned stay (or adds one), copies the booking dates, trims or hides planned stays it overlaps, and never touches stays that are already Booked.
 - Accommodation is recognised by type Hotel, or Other with a hotel-style name. A missing check-out date is read from "N nights" in the title or notes.
 - Runs once on load for bookings not yet linked. A saved version ("Before booking: ...") is made first so the old plan can be restored.
+- A stay with any linked booking now shows Booked (a confirmation number is no longer required), so it no longer says "Needs accommodation" (v11).

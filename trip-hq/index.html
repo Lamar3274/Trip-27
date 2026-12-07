@@ -205,7 +205,7 @@ function theme(){const r=document.documentElement;S.theme==='auto'?r.removeAttri
 const hasRef=b=>!!(b&&b.ref&&String(b.ref).trim());
 const live=i=>T.active(i,S.blocks);
 const booksFor=it=>S.books.filter(b=>(b.items||[]).includes(it.id));
-const stOf=it=>booksFor(it).some(hasRef)?'booked':it.status==='idea'?'idea':'planned';
+const stOf=it=>booksFor(it).length?'booked':it.status==='idea'?'idea':'planned';
 const ST_TXT={booked:'Booked',planned:'Planned',idea:'Idea'};
 const nights=i=>i.flex?0:Math.max(0,diff(i.start,i.end));
 const liveStays=()=>S.items.filter(i=>i.type==='stay'&&live(i)).sort(byStart);
@@ -277,7 +277,7 @@ function timeline(P){const t=today(),items=S.items.filter(i=>live(i)&&!i.parent&
  return h+`<p class="note" style="margin-top:18px">Booked means a booking with a confirmation number is linked to the stay (in Bookings). Planned and Idea are just plans. Tap a stay for its bookings, bucket list and side trips.</p>`}
 function blockCard(b){if(!b)return '';const hid=S.items.filter(i=>i.block===b.id&&!live(i)&&i.type==='stay').length;
  return `<div class="blk"><div class="row sp"><b>${esc(b.name)}</b><span class="pill p-opt">${range(b.start,b.end)}</span></div><small>${esc(b.note||'')}${hid?' '+hid+' stay'+(hid>1?'s':'')+' kept in the other option.':''}</small><div class="seg">${Object.entries(b.opts).map(([k,v])=>`<button data-a="opt" data-id="${b.id}:${k}" class="${(b.active||'A')===k?'on':''}">${esc(v)}</button>`).join('')}</div></div>`}
-function stayRow(i,P,child){const s=stOf(i),t=today(),bs=booksFor(i).filter(hasRef),bk=bucketOf(i),open=bk.filter(x=>!['completed','skipped'].includes(T.status(x))).length,pr=probsFor(i.id,P),n=nights(i);
+function stayRow(i,P,child){const s=stOf(i),t=today(),bs=booksFor(i),bk=bucketOf(i),open=bk.filter(x=>!['completed','skipped'].includes(T.status(x))).length,pr=probsFor(i.id,P),n=nights(i);
  const cls=[s==='idea'?'idea':'',child?'child':'',i.start<=t&&t<i.end?'cur':'',i.end<t&&!i.flex?'past':''].join(' ');
  const subs=[i.flex?'Flexible':n?`${n} night${n>1?'s':''}`:'Same day'];
  if(bs.length)subs.push(ic('bed','s')+' '+esc(shortB(bs[0])));else if(!i.buffer&&!i.flex&&!i.parent&&s!=='idea'&&n>0)subs.push('<span class="wtx">Needs accommodation</span>');
@@ -368,7 +368,7 @@ function absorbBooking(b,o={}){
  const ov=i=>diff(i.start>b.date?i.start:b.date,i.end<b.end?i.end:b.end),msgs=[];let snapped=0;const snap=()=>{if(!snapped){snapped=1;snapshot('Before booking: '+b.title)}};
  let t=b.items.map(id=>S.items.find(x=>x.id===id)).find(i=>i&&i.type==='stay');
  if(t&&o.auto)return '';
- if(!t){const cand=S.items.filter(i=>i.type==='stay'&&live(i)&&!i.parent&&!i.flex&&ov(i)>0&&!booksFor(i).some(x=>x!==b&&hasRef(x)));
+ if(!t){const cand=S.items.filter(i=>i.type==='stay'&&live(i)&&!i.parent&&!i.flex&&ov(i)>0&&!booksFor(i).some(x=>x!==b));
   t=cand.find(i=>nm(i.title)&&(nm(b.title).includes(nm(i.title))||nm(i.title).includes(nm(b.title))))||cand.filter(i=>(i.places||[]).some(p=>txt.includes(p))).sort((a,c)=>ov(c)-ov(a))[0];
   if(!t){snap();const c=/vietnam/i.test(b.addr||'')?'Vietnam':/philippines/i.test(b.addr||'')?'Philippines':'Thailand';t={id:uid(),type:'stay',title:(b.title||'').replace(/\s*\(.*?\)\s*$/,'')||b.title,country:c,start:b.date,end:b.end,status:'planned',places:[],notes:''};S.items.push(t);msgs.push('added '+t.title+' to the plan')}}
  if(!b.items.includes(t.id)){b.items.push(t.id);msgs.push('linked to '+t.title)}
