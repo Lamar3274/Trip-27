@@ -64,3 +64,8 @@ Not yet done: real iPhone test; Home-screen backup reminder; Adventure List phot
 - Service workers bumped: triphq-v4, adv-v2 (existing installs will show the Update ready banner).
 - Merge import now also matches bookings by title + date, so real booking details update a redacted placeholder instead of duplicating it. Verified: merging twice changes nothing.
 - Seeded flight item title no longer contains the booking reference.
+
+## Hotel bookings now overtake the plan (triphq-v10)
+- Adding, editing or importing a hotel booking links it to the matching planned stay (or adds one), copies the booking dates, trims or hides planned stays it overlaps, and never touches stays that are already Booked.
+- Accommodation is recognised by type Hotel, or Other with a hotel-style name. A missing check-out date is read from "N nights" in the title or notes.
+- Runs once on load for bookings not yet linked. A saved version ("Before booking: ...") is made first so the old plan can be restored.

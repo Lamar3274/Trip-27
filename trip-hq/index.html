@@ -169,6 +169,7 @@ function load(){let raw=null,P=null;try{raw=localStorage.getItem(K)}catch(e){}tr
  S.v=4;save()}
  if(S.v<5)migrate5();
  S.ideas=S.ideas||[];S.versions=S.versions||[];S.blocks=S.blocks||[];S.expDel=S.expDel||{};S.sync=S.sync||{url:'',token:'',last:'',log:[]};S.books.forEach(b=>{b.items=b.items||[]});
+ {let c=0;S.books.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(b=>{if(absorbBooking(b,{auto:1}))c++});if(c)save()}
 }
 /* Version 5: the new route, booking links and deadlines, Pai, the Philippines option. Runs once. */
 function migrate5(){
@@ -356,12 +357,34 @@ function book(){advRead();const P=problems().filter(x=>!x.soft),nd=needs(),dl=de
  const L=S.books.filter(BKF[ui.bkf]).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
  h+=L.length?`<div class="grp">${L.map(bkLi).join('')}</div>`:'<div class="card"><small>No bookings here yet. A booking only counts as Booked once it has its confirmation number.</small></div>';
  return h+'<p class="note">Bookings are only ever added by you (or the Data import of your own confirmation details). Ideas and ChatGPT or Claude suggestions can never mark anything as booked.</p>'}
+/* A hotel booking overtakes the plan: it links to (or creates) the matching stay, copies its dates, and trims or hides planned stays it overlaps. Booked stays never change. Returns a short summary or ''. */
+const isAcc=b=>!!b&&(b.type==='Hotel'||(b.type==='Other'&&/hotel|resort|hostel|villa|lodge|guest ?house|apartment|airbnb|\bstay\b|\binn\b/i.test(b.title||'')));
+function absorbBooking(b,o={}){
+ if(!isAcc(b)||!b.date)return '';
+ if(!b.end){const m=/(\d+)\s*nights?/i.exec((b.title||'')+' '+(b.notes||''));if(m)b.end=addDays(b.date,+m[1])}
+ if(!b.end||b.end<=b.date)return '';
+ if(b.type!=='Hotel')b.type='Hotel';
+ b.items=b.items||[];const nm=s=>(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(),txt=((b.title||'')+' '+(b.addr||'')).toLowerCase();
+ const ov=i=>diff(i.start>b.date?i.start:b.date,i.end<b.end?i.end:b.end),msgs=[];let snapped=0;const snap=()=>{if(!snapped){snapped=1;snapshot('Before booking: '+b.title)}};
+ let t=b.items.map(id=>S.items.find(x=>x.id===id)).find(i=>i&&i.type==='stay');
+ if(t&&o.auto)return '';
+ if(!t){const cand=S.items.filter(i=>i.type==='stay'&&live(i)&&!i.parent&&!i.flex&&ov(i)>0&&!booksFor(i).some(x=>x!==b&&hasRef(x)));
+  t=cand.find(i=>nm(i.title)&&(nm(b.title).includes(nm(i.title))||nm(i.title).includes(nm(b.title))))||cand.filter(i=>(i.places||[]).some(p=>txt.includes(p))).sort((a,c)=>ov(c)-ov(a))[0];
+  if(!t){snap();const c=/vietnam/i.test(b.addr||'')?'Vietnam':/philippines/i.test(b.addr||'')?'Philippines':'Thailand';t={id:uid(),type:'stay',title:(b.title||'').replace(/\s*\(.*?\)\s*$/,'')||b.title,country:c,start:b.date,end:b.end,status:'planned',places:[],notes:''};S.items.push(t);msgs.push('added '+t.title+' to the plan')}}
+ if(!b.items.includes(t.id)){b.items.push(t.id);msgs.push('linked to '+t.title)}
+ if(t.start!==b.date||t.end!==b.end){snap();t.start=b.date;t.end=b.end;msgs.push(t.title+' now '+range(b.date,b.end))}
+ if(t.status==='idea')t.status='planned';
+ S.items.filter(x=>x!==t&&x.type==='stay'&&live(x)&&!x.parent&&!x.flex&&x.start<b.end&&b.date<x.end&&stOf(x)!=='booked').forEach(x=>{snap();
+  if(x.start>=b.date&&x.end<=b.end&&!kidsOf(x).length){x.dismissed=true;msgs.push('hid '+x.title)}
+  else if(x.start<b.date){x.end=b.date;msgs.push('trimmed '+x.title)}
+  else if(x.end>b.end){x.start=b.end;msgs.push('trimmed '+x.title)}});
+ return msgs.join('; ')}
 function editBk(id,pre){const b=S.books.find(x=>x.id==id)||{type:'Hotel',title:'',date:'',end:'',ref:'',provider:'',addr:'',link:'',price:'',cur:'GBP',people:'1',paid:'',cancelBy:'',notes:'',items:[],...pre};
  const lo=addDays(b.date||today(),-3),hi=addDays(b.end||b.date||today(),3),cand=S.items.filter(i=>(b.items||[]).includes(i.id)||(b.date&&i.start<=hi&&i.end>=lo&&i.type!=='activity')).sort(byStart);
  modal(id?'Edit booking':'Add booking',[['type','Type','select',b.type,Object.keys(BI)],['title','Name','text',b.title],['date','Date / check-in / departs','date',b.date],['end','Check-out / arrives (optional)','date',b.end||''],['ref','Confirmation number','text',b.ref],['provider','Booked with (e.g. Booking.com)','text',b.provider||''],
   ['price','Total price','number',b.price],['cur','Currency','select',b.cur,['GBP','THB','VND','PHP']],['people','People sharing the cost (incl. you)','number',b.people||1],['paid','Payment','select',b.paid||'',[['','Not recorded'],['paid','Paid'],['scheduled','Payment scheduled'],['unpaid','Not paid yet'],['property','Pay at the property']]],['cancelBy','Free cancellation until (optional)','date',b.cancelBy||''],
   ['items','Linked to these itinerary items','checks','',cand.map(i=>[i.id,i.title+' · '+range(i.start,i.end),(b.items||[]).includes(i.id)])],['addr','Address / terminal','text',b.addr],['link','Booking or document link','text',b.link],['notes','Notes','area',b.notes]],v=>{
-  if(!v.title)return alert('Add a name.');if(v.end&&v.date&&v.end<v.date)return alert('Check-out is before check-in.');if(id)Object.assign(b,v);else S.books.push({id:uid(),...v});save();close();render()},id&&(()=>{S.books=S.books.filter(x=>x.id!=id);save();render()}))}
+  if(!v.title)return alert('Add a name.');if(v.end&&v.date&&v.end<v.date)return alert('Check-out is before check-in.');let nb=b;if(id)Object.assign(b,v);else{nb={id:uid(),...v};S.books.push(nb)}const am=absorbBooking(nb);save();close();render();if(am)toast('Plan updated: '+am)},id&&(()=>{S.books=S.books.filter(x=>x.id!=id);save();render()}))}
 
 /* ---------- Bucket list (writes to The Adventure List safely) ---------- */
 function bEdit(id){const x=(advRead()?.items||[]).find(i=>i.id===id);if(!x)return;const st=T.status(x);
@@ -667,7 +690,7 @@ function mergeImport(o){let added=0,filled=0;const keyB=b=>(!emptyV(b.ref)&&b.re
  for(const f in find)(Array.isArray(o[f])?o[f]:[]).forEach(x=>{if(!x||typeof x!=='object')return;if(f==='items'&&(x.status==='confirmed'||x.status==='tentative'))x={...x,status:'planned'};const y=find[f](x);
   if(y){let ch=0;for(const k in x){if(k==='id')continue;if(emptyV(y[k])&&!emptyV(x[k])){y[k]=x[k];ch=1}}if(ch)filled++}
   else{if(f==='exp'&&x.gbp==null)x.gbp=x.cur=='GBP'?+x.amt:0;S[f].push({...x,id:x.id&&f==='exp'?x.id:uid()});added++}});
- S.books.forEach(b=>{b.items=b.items||[]});return{added,filled}}
+ S.books.forEach(b=>{b.items=b.items||[]});S.books.slice().sort((a,c)=>(a.date||'').localeCompare(c.date||'')).forEach(b=>{if(absorbBooking(b,{auto:1}))filled++});return{added,filled}}
 function load2(){S.ideas=S.ideas||[];S.versions=S.versions||[];S.blocks=S.blocks||[];S.expDel=S.expDel||{};S.sync=S.sync||{url:'',token:'',last:'',log:[]};S.books.forEach(b=>b.items=b.items||[])}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&t.dataset.a&&A[t.dataset.a]){e.preventDefault();A[t.dataset.a](t.dataset.id,t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(e.target.id=='ni')A.addIdea();if(e.target.id=='nb')A.addB(e.target.closest('.addr').querySelector('[data-a=addB]').dataset.id);if(e.target.classList&&e.target.classList.contains('st'))A.openIt(e.target.dataset.id)}if(e.key==='Escape'&&!$('#sheet').hidden)close()});
