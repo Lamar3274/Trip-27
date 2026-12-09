@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-10: month tabs fixed (Trip HQ triphq-v13)
+- The sheet script now fills the month tabs itself from the Trip spending rows. It's the only writer, so Trip HQ and the Life Dashboard can no longer disagree and create phantom "Typed in the Dec tab" rows (the £351.86 Eating out one came from this). A number typed into a month tab is still kept, as a row on Trip spending. Copy script gives this new version.
+
 ## 2026-12-10: merged (Trip HQ triphq-v12)
 - Brings together the 7 Dec booking changes (v10, v11: hotel bookings overtake planned stays; a linked booking counts as Booked) and the sheet-script update below.
 
