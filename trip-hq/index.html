@@ -508,6 +508,7 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents || '{}');
     if (b.token !== TOKEN) return out({ ok: false, error: 'Wrong sync code. Copy the script from the app again.' });
+    if (b.action === 'summary') return out(summary_());   // read-only: Life Dashboard reads totals, nothing is written
     const sh = sheet_(), rows = read_(sh), byId = {};
     rows.forEach(r => byId[r.id] = r);
     (b.rows || []).forEach(a => {
@@ -522,6 +523,39 @@ function doPost(e) {
     const adj = months_(b);
     return out({ ok: true, adj: adj, rows: read_(sh).map(r => ({ id: r.id, date: r.date, amt: r.amt, cur: r.cur, gbp: r.gbp, cat: r.cat, note: r.note, split: r.split, upd: r.upd, deleted: r.deleted })) });
   } finally { lock.releaseLock(); }
+}
+
+/* Read-only summary for Life Dashboard: each month tab's category totals (the Total GB column), Earnings, Savings,
+   Spent and Net saved. Spent adds up every category row (Shopping included). Net saved = Savings typed in (not carried-forward formulas) + Earnings + Spent,
+   added up across the months so far. The sheet's own Net saved cell is passed along too, for comparison. */
+function summary_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), names = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const r2 = n => Math.round((+n || 0) * 100) / 100, months = [];
+  ss.getSheets().forEach(sh => {
+    const name = sh.getName(), idx = names.indexOf(name.trim().slice(0, 3).toLowerCase());
+    if (idx < 0 || name === TAB) return;
+    const range = sh.getDataRange(), v = range.getValues(), f = range.getFormulas();
+    let hr = -1, tc = -1;
+    for (let r = 0; r < Math.min(v.length, 10) && hr < 0; r++) v[r].forEach((x, c) => { const t = String(x).trim().toLowerCase(); if (t === 'gbp') hr = r; if (/^total\\b/.test(t)) tc = c; });
+    if (hr < 0 || tc < 0) return;
+    const cats = [];
+    for (let r = hr + 1; r < v.length; r++) { const label = String(v[r][0]).trim(); if (!label) break; cats.push({ name: label, gbp: r2(v[r][tc]) }); }
+    let earnings = 0, savings = 0, sheetNet = null;
+    for (let r = 0; r < v.length - 1; r++) {
+      const h = v[r].map(x => String(x).trim().toLowerCase()), e = h.indexOf('earnings');
+      if (e < 0) continue;
+      const s = h.indexOf('savings'), n = h.indexOf('net saved');
+      earnings = r2(v[r + 1][e]); savings = s < 0 || f[r + 1][s] ? 0 : r2(v[r + 1][s]); /* a carried-forward Savings formula isn't new money */ sheetNet = n < 0 ? null : r2(v[r + 1][n]);
+      break;
+    }
+    const spent = r2(cats.reduce((a, c) => a + c.gbp, 0));
+    months.push({ month: (idx === 11 ? '2026' : '2027') + '-' + ('0' + (idx + 1)).slice(-2), tab: name, cats: cats, earnings: earnings, savings: savings, spent: spent, sheetNet: sheetNet });
+  });
+  months.sort((a, b) => a.month < b.month ? -1 : 1);
+  let run = 0;
+  months.forEach(m => { run = r2(run + m.savings + m.earnings + m.spent); m.net = run; });
+  const sum = k => r2(months.reduce((a, m) => a + m[k], 0));
+  return { ok: true, at: new Date().toISOString(), months: months, totals: { earnings: sum('earnings'), savings: sum('savings'), spent: sum('spent'), net: run } };
 }
 
 /* Month tabs (Dec, Jan, Feb, March…): fills the GBP and BHAT cell for each category with the app's total

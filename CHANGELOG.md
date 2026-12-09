@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09: sheet script matches the live one (Trip HQ triphq-v10)
+- More › Data › Copy script now includes the read-only summary that Life Dashboard's Travel fund reads (carried-forward Savings formulas aren't counted twice). It is the same script that runs in the Travelling £ sheet, so pasting it again no longer breaks the dashboard link.
+
 ## 2026-11-28: Adventure List new look (adv-v5)
 - Same palette as Trip HQ (sand and lagoon teal, night lagoon in dark), the same country colours on the country and place headers, soft cards, and outline icons in the bottom bar with a tinted pill for the current tab. Priority shows as a dot instead of a coloured edge.
 
