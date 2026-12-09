@@ -1,6 +1,9 @@
 # Changelog
 
-## 2026-12-09: sheet script matches the live one (Trip HQ triphq-v10)
+## 2026-12-10: merged (Trip HQ triphq-v12)
+- Brings together the 7 Dec booking changes (v10, v11: hotel bookings overtake planned stays; a linked booking counts as Booked) and the sheet-script update below.
+
+## 2026-12-09: sheet script matches the live one
 - More › Data › Copy script now includes the read-only summary that Life Dashboard's Travel fund reads (carried-forward Savings formulas aren't counted twice). It is the same script that runs in the Travelling £ sheet, so pasting it again no longer breaks the dashboard link.
 
 ## 2026-11-28: Adventure List new look (adv-v5)
@@ -67,3 +70,9 @@ Not yet done: real iPhone test; Home-screen backup reminder; Adventure List phot
 - Service workers bumped: triphq-v4, adv-v2 (existing installs will show the Update ready banner).
 - Merge import now also matches bookings by title + date, so real booking details update a redacted placeholder instead of duplicating it. Verified: merging twice changes nothing.
 - Seeded flight item title no longer contains the booking reference.
+
+## Hotel bookings now overtake the plan (triphq-v10)
+- Adding, editing or importing a hotel booking links it to the matching planned stay (or adds one), copies the booking dates, trims or hides planned stays it overlaps, and never touches stays that are already Booked.
+- Accommodation is recognised by type Hotel, or Other with a hotel-style name. A missing check-out date is read from "N nights" in the title or notes.
+- Runs once on load for bookings not yet linked. A saved version ("Before booking: ...") is made first so the old plan can be restored.
+- A stay with any linked booking now shows Booked (a confirmation number is no longer required), so it no longer says "Needs accommodation" (v11).
