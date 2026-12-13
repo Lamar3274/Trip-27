@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-13: Trip HQ keeps itself in step (triphq-v14)
+- Trip HQ now syncs with the Travelling £ sheet whenever it's opened or brought back to the front (at most every 10 minutes, straight away if a spend is waiting), and when signal returns. Spending logged in the Life Dashboard shows in Trip HQ's Budget without tapping Sync now.
+
 ## 2026-12-10: month tabs fixed (Trip HQ triphq-v13)
 - The sheet script now fills the month tabs itself from the Trip spending rows. It's the only writer, so Trip HQ and the Life Dashboard can no longer disagree and create phantom "Typed in the Dec tab" rows (the £351.86 Eating out one came from this). A number typed into a month tab is still kept, as a row on Trip spending. Copy script gives this new version.
 

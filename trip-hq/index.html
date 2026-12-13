@@ -757,7 +757,11 @@ const _editItem=editItem;editItem=function(id,pre){_editItem(id,pre);if(pre&&pre
 async function restoreFile(f){try{const o=JSON.parse(await f.text()),d=o&&o.fmt===2?o.data:o,ph=(o&&o.fmt===2&&o.photos)||{};if(!d||!Array.isArray(d.items)||!Array.isArray(d.tasks))throw 0;if(!confirm('Replace all current data with this backup ('+d.items.length+' itinerary items, '+(d.books||[]).length+' bookings, '+Object.keys(ph).length+' photos)?'))return;try{localStorage.setItem('triphq-prerestore',localStorage.getItem(K)||'')}catch(e){}for(const id in ph)await idbSet(id,ph[id]);S=d;save();load();save();theme();render();alert('Restored.')}catch(e){alert('That file is not a valid Trip HQ backup. Nothing was changed.')}}
 /* Another tab (e.g. the Adventure List) changed shared data: redraw with it. */
 addEventListener('storage',e=>{if(e.key===T.ADV_KEY&&!M)render();if(e.key===K&&e.newValue&&!M){try{S=JSON.parse(e.newValue);load2();render()}catch(x){}}});
-addEventListener('online',()=>{if(S.sync.url&&S.sync.dirty)syncNow()});
+/* Keep in step with the sheet: on open, when the app comes back to the front, and when signal returns (at most every
+   10 minutes unless something is waiting to go), so spending logged in the Life Dashboard shows here too. */
+const syncDue=()=>Boolean(S.sync.url)&&navigator.onLine&&!S.sync.busy&&(S.sync.dirty||!S.sync.last||Date.now()-Date.parse(S.sync.last)>10*60*1000);
+addEventListener('online',()=>{if(syncDue())syncNow()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncDue())syncNow()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 load();theme();
 /* A connect link (#sync=…) sets up the spreadsheet on this device in one tap. */
@@ -766,7 +770,7 @@ load();theme();
  if(S.sync.url===o.u&&S.sync.token===o.t)return toast('Already connected to your spreadsheet.');
  if(!confirm('Connect Trip HQ on this device to your spreadsheet? Your spending will start syncing with it.'))return;
  S.sync.url=o.u;S.sync.token=o.t;S.sync.err='';S.sync.dirty=true;save();tab='money';setTimeout(syncNow,600);toast('Connected. Syncing your spending now.')})();
-render();if(RECOV)setTimeout(()=>alert(RECOV),300);if(S.sync.url&&S.sync.dirty&&navigator.onLine)setTimeout(syncNow,1500);
+render();if(RECOV)setTimeout(()=>alert(RECOV),300);if(syncDue())setTimeout(syncNow,1500);
 </script><script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){function ask(){if(document.getElementById('upd'))return;var d=document.createElement('div');d.id='upd';d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:99;background:#111;color:#fff;padding:12px 14px;border-radius:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:14px system-ui';d.innerHTML='<span>Update ready</span><span><button id="updgo" style="background:#fff;color:#111;border:0;border-radius:10px;padding:8px 12px;font-weight:600">Reload</button> <button id="updno" style="background:none;color:#fff;border:0;padding:8px">Later</button></span>';document.body.appendChild(d);document.getElementById('updgo').onclick=function(){location.reload()};document.getElementById('updno').onclick=function(){d.remove()}}r.addEventListener('updatefound',function(){var n=r.installing;n&&n.addEventListener('statechange',function(){if(n.state==='installed'&&navigator.serviceWorker.controller)ask()})});document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(){})})}
 </script>
