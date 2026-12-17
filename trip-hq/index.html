@@ -587,7 +587,8 @@ function summary_() {
    A number typed straight into one of these cells (different from what the sheet last wrote there) is kept: the
    difference becomes a row on the Trip spending tab ("Typed in the … tab"), so both apps get it as an ordinary row. */
 function months_(log) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), props = PropertiesService.getDocumentProperties();
+  // Stored values are read once and written once: one call each instead of hundreds (a sync took 17 s before).
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), props = PropertiesService.getDocumentProperties(), stored = props.getProperties(), changed = {};
   const names = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
   const r2 = n => Math.round((+n || 0) * 100) / 100, tz = Session.getScriptTimeZone();
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
@@ -620,7 +621,7 @@ function months_(log) {
     rows.forEach(row => {
       ['GBP', 'THB'].forEach(cur => {
         const c = cols[cur]; if (c == null || f[row.r][c]) return;
-        const key = ['log', name, row.key, cur].join('|'), last = props.getProperty(key), raw = v[row.r][c];
+        const key = ['log', name, row.key, cur].join('|'), last = key in stored ? stored[key] : null, raw = v[row.r][c];
         const cell = r2(raw);
         let want = -r2((t[row.key] || {})[cur]);
         if (last !== null && cell !== r2(last)) {
@@ -630,10 +631,11 @@ function months_(log) {
         }
         want = r2(want);
         if (cell !== want) sh.getRange(row.r + 1, c + 1).setValue(want === 0 && (raw === '' || raw === 0) ? raw : want);
-        props.setProperty(key, String(want));
+        if (last !== String(want)) changed[key] = String(want);
       });
     });
   });
+  if (Object.keys(changed).length) props.setProperties(changed);
   return [];
 }
 

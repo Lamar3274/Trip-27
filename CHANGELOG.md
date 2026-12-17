@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-17: faster sheet syncs (triphq-v15)
+- The sheet script (version 5) reads and saves its month-tab memory in one go instead of hundreds of separate calls, so a sync takes about 6 seconds instead of 17. Totals and behaviour are unchanged. Copy script gives this version.
+
 ## 2026-12-13: Trip HQ keeps itself in step (triphq-v14)
 - Trip HQ now syncs with the Travelling £ sheet whenever it's opened or brought back to the front (at most every 10 minutes, straight away if a spend is waiting), and when signal returns. Spending logged in the Life Dashboard shows in Trip HQ's Budget without tapping Sync now.
 
